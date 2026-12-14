@@ -1,0 +1,37 @@
+[33mcommit d67481d7c4ee4d2a8b74f965d25f02d6dcaf13e9[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: GabrielG4b <gebriel.garcia00669812@sesisenaipr.org.br>
+Date:   Mon Dec 14 16:59:42 2026 -0300
+
+    troca para supabase
+
+ lv/package-lock.json | 10 [31m----------[m
+ lv/package.json      |  1 [31m-[m
+ 2 files changed, 11 deletions(-)
+
+[33mcommit b56cb7c76fb487b776459da2b9c6c88aac733573[m
+Author: GabrielG4b <gebriel.garcia00669812@sesisenaipr.org.br>
+Date:   Mon Dec 14 16:03:21 2026 -0300
+
+    Donas da artes 1
+
+ lv/.env.example             |    4 [32m+[m
+ lv/.gitignore               |    4 [32m+[m
+ lv/LEIA-ME.md               |   20 [32m+[m
+ lv/api/index.js             |  152 [32m++++++[m
+ lv/lib/db.js                |   30 [32m++[m
+ lv/package-lock.json        | 1231 [32m+++++++++++++++++++++++++++++++++++++++++++[m
+ lv/package.json             |   13 [32m+[m
+ lv/public/404.html          |    9 [32m+[m
+ lv/public/admin/index.html  |   82 [32m+++[m
+ lv/public/contato.html      |   15 [32m+[m
+ lv/public/css/style.css     |  146 [32m+++++[m
+ lv/public/diferenciais.html |   15 [32m+[m
+ lv/public/img/logo.jpeg     |  Bin [31m0[m -> [32m26437[m bytes
+ lv/public/index.html        |   20 [32m+[m
+ lv/public/js/data.js        |   39 [32m++[m
+ lv/public/js/main.js        |  128 [32m+++++[m
+ lv/public/produto.html      |   11 [32m+[m
+ lv/public/produtos.html     |   13 [32m+[m
+ lv/public/sobre.html        |   12 [32m+[m
+ lv/vercel.json              |    7 [32m+[m
+ 20 files changed, 1951 insertions(+)
