@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Painel administrativo</title>
+<style>
+:root{--rosa:#F8C9DB;--claro:#fdeef4;--esc:#3B1228;--cor:#b9527c;--borda:#ecb4c9}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--rosa);color:#333}
+header{background:#fff;border-bottom:1px solid var(--borda);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;color:var(--esc)}main{max-width:1000px;margin:24px auto;padding:0 16px}
+.tabs button,.b{font:600 15px system-ui;padding:10px 18px;border:1px solid var(--borda);border-radius:8px;background:#fff;cursor:pointer;color:var(--esc)}
+.tabs button.on,.b.p{background:var(--cor);color:#fff;border-color:var(--cor)}.b.d{color:#b00020}.b.s{padding:6px 12px;font-size:14px}
+.card{background:#fff;border-radius:10px;padding:20px;margin-bottom:16px}
+.row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--claro)}.row:last-child{border:0}
+.row img,.row .nt{width:56px;height:56px;object-fit:cover;border-radius:6px;background:var(--claro);flex:none}.row .nt{display:grid;place-items:center;font-size:11px;color:#a56b84}
+.row .i{flex:1;min-width:0}.row small{color:#777}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+input[type=text],input[type=number],input[type=password],select,textarea{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:8px;font:inherit}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:700px){.g2{grid-template-columns:1fr}}
+.imgs{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}.imgs div{width:110px;font-size:12px}.imgs img{width:110px;height:110px;object-fit:cover;border-radius:6px;display:block}
+.msg{padding:10px 14px;border-radius:8px;margin-bottom:14px;background:#fff3cd}.ok{background:#d9f2e3}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.hid{display:none}
+</style></head><body>
+<div id="login" class="hid" style="max-width:360px;margin:12vh auto" ><div class="card"><h1>Painel administrativo</h1><label>Senha</label><input type="password" id="senha" autofocus><p id="lerr" style="color:#b00020"></p><button class="b p" id="entrar">Entrar</button></div></div>
+<div id="app" class="hid"><header><h1>Painel administrativo</h1><div class="tabs"><button id="t-p" class="on">Produtos</button> <button id="t-c">Categorias</button> <a class="b" href="/" target="_blank" style="text-decoration:none;display:inline-block">Ver site</a> <button class="b" id="sair">Sair</button></div></header>
+<main><div id="aviso"></div><div id="view"></div></main></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cats=[],prods=[],aba='p';
+async function api(u,o={}){const r=await fetch(u,{credentials:'same-origin',...o});const j=await r.json().catch(()=>({}));
+ if(r.status===401&&u!=='/api/admin/login'){mostrar(false);throw new Error('Sessão expirada')}
+ if(!r.ok)throw new Error(j.erro||'Erro');return j}
+const aviso=(t,ok)=>{$('#aviso').innerHTML=`<div class="msg ${ok?'ok':''}">${esc(t)}</div>`;scrollTo(0,0)};
+function mostrar(v){$('#login').classList.toggle('hid',v);$('#app').classList.toggle('hid',!v)}
+async function enviar(f){let b;
+ try{const im=await createImageBitmap(f),s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86))}
+ catch{throw new Error('Não foi possível ler a imagem "'+f.name+'". Use JPG, PNG ou WEBP.')}
+ const r=await fetch('/api/admin/upload',{method:'POST',headers:{'Content-Type':'image/jpeg'},credentials:'same-origin',body:b});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||'Falha ao enviar a imagem.');return j.url}
+const J=(m,body)=>({method:m,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+async function carregar(){[cats,prods]=await Promise.all([api('/api/admin/categorias'),api('/api/admin/produtos')]);lista()}
+function lista(){$('#aviso').innerHTML='';$('#t-p').classList.toggle('on',aba==='p');$('#t-c').classList.toggle('on',aba==='c');
+ $('#view').innerHTML=aba==='p'?`<div class="top"><h2>Produtos (${prods.length})</h2><button class="b p" onclick="formP()">+ Novo produto</button></div><div class="card">${prods.map(p=>`<div class="row">${p.imagens[0]?`<img src="${p.imagens[0].url}" alt="">`:'<div class="nt">sem foto</div>'}<div class="i"><b>${esc(p.nome)}</b> ${p.destaque?'⭐':''}<br><small>${esc((cats.find(c=>c.id===p.categoria_id)||{}).nome||'')}</small></div><button class="b s" onclick="formP(${p.id})">Editar</button><button class="b s d" onclick="delP(${p.id})">Excluir</button></div>`).join('')||'Nenhum produto cadastrado.'}</div>`
+ :`<div class="top"><h2>Categorias (${cats.length})</h2><button class="b p" onclick="formC()">+ Nova categoria</button></div><div class="card">${cats.map(c=>`<div class="row">${c.imagem?`<img src="${c.imagem}" alt="">`:'<div class="nt">sem foto</div>'}<div class="i"><b>${esc(c.nome)}</b><br><small>${c.total} produto(s)</small></div><button class="b s" onclick="formC(${c.id})">Editar</button><button class="b s d" onclick="delC(${c.id})">Excluir</button></div>`).join('')||'Nenhuma categoria.'}</div>`}
+let novas=[];
+function prever(){$('#prev').innerHTML=novas.map((f,i)=>`<div><img src="${URL.createObjectURL(f)}" alt=""><button type="button" class="b s d" onclick="tirar(${i})">Remover</button></div>`).join('')}
+function tirar(i){novas.splice(i,1);prever()}
+function formP(id){const p=prods.find(x=>x.id===id)||{imagens:[]};
+ if(!cats.length)return aviso('Crie uma categoria antes de cadastrar produtos.');
+ $('#view').innerHTML=`<div class="card"><h2>${id?'Editar':'Novo'} produto</h2><form id="f"><label>Nome *</label><input type="text" name="nome" required value="${esc(p.nome)}">
+ <div class="g2"><div><label>Categoria *</label><select name="categoria_id">${cats.map(c=>`<option value="${c.id}" ${c.id===p.categoria_id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div><div><label>&nbsp;</label><label style="font-weight:400"><input type="checkbox" name="destaque" value="1" ${p.destaque?'checked':''}> Mostrar em destaque na página inicial</label></div></div>
+ <label>Descrição</label><textarea name="descricao" rows="4">${esc(p.descricao)}</textarea>
+ <label>Características (uma por linha)</label><textarea name="caracteristicas" rows="4">${esc(p.caracteristicas)}</textarea>
+ <div class="g2"><div><label>Modelos</label><input type="text" name="modelos" value="${esc(p.modelos)}"></div><div><label>Cores</label><input type="text" name="cores" value="${esc(p.cores)}"></div><div><label>Tecido</label><input type="text" name="tecido" value="${esc(p.tecido)}"></div><div><label>Personalização</label><input type="text" name="personalizacao" value="${esc(p.personalizacao)}"></div></div>
+ <label>Fotos atuais (a primeira é a principal)</label><div class="imgs">${p.imagens.map(i=>`<div><img src="${i.url}" alt=""><label style="font-weight:400;margin:4px 0"><input type="checkbox" class="rm" value="${i.id}"> remover</label><button type="button" class="b s" onclick="principal(${i.id})">Tornar principal</button></div>`).join('')||'<small>Nenhuma foto.</small>'}</div>
+ <label>Adicionar fotos (JPG, PNG ou WEBP, até 5 MB cada)</label><input type="file" id="arq" accept="image/jpeg,image/png,image/webp" multiple hidden><button type="button" class="b" id="addf">+ Escolher fotos</button> <small>Escolha várias de uma vez ou clique de novo para ir somando (até 10 por salvamento).</small><div class="imgs" id="prev"></div>
+ <p><button class="b p" type="submit">Salvar</button> <button class="b" type="button" onclick="lista()">Cancelar</button></p></form></div>`;
+ novas=[];$('#addf').onclick=()=>$('#arq').click();
+ $('#arq').onchange=e=>{for(const f of e.target.files){if(novas.length<10)novas.push(f)}e.target.value='';prever()};
+ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('[type=submit]');btn.disabled=true;
+  try{const urls=[];for(let k=0;k<novas.length;k++){btn.textContent=`Enviando foto ${k+1} de ${novas.length}...`;urls.push(await enviar(novas[k]))}
+   btn.textContent='Salvando...';
+   const d={nome:f.nome.value,categoria_id:f.categoria_id.value,destaque:f.destaque.checked,descricao:f.descricao.value,caracteristicas:f.caracteristicas.value,modelos:f.modelos.value,cores:f.cores.value,tecido:f.tecido.value,personalizacao:f.personalizacao.value,imagens_novas:urls,remover_imagens:[...document.querySelectorAll('.rm:checked')].map(x=>+x.value)};
+   await api(id?'/api/admin/produtos/'+id:'/api/admin/produtos',J(id?'PUT':'POST',d));await carregar();aviso('Produto salvo.',1)}catch(x){aviso(x.message);btn.disabled=false;btn.textContent='Salvar'}}}
+function formC(id){const c=cats.find(x=>x.id===id)||{};
+ $('#view').innerHTML=`<div class="card"><h2>${id?'Editar':'Nova'} categoria</h2><form id="f"><label>Nome *</label><input type="text" name="nome" required value="${esc(c.nome)}">
+ <label>Descrição</label><input type="text" name="descricao" value="${esc(c.descricao)}"><label>Ordem de exibição</label><input type="number" name="ordem" value="${c.ordem||0}">
+ <label>Imagem</label>${c.imagem?`<img src="${c.imagem}" alt="" style="width:110px;border-radius:6px;display:block"><label style="font-weight:400"><input type="checkbox" name="remover_imagem" value="1"> remover imagem</label>`:''}
+ <input type="file" name="imagem" accept="image/jpeg,image/png,image/webp"><p><button class="b p" type="submit">Salvar</button> <button class="b" type="button" onclick="lista()">Cancelar</button></p></form></div>`;
+ $('#f').onsubmit=async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Salvando...';
+  try{const d={nome:f.nome.value,descricao:f.descricao.value,ordem:f.ordem.value,remover_imagem:!!(f.remover_imagem&&f.remover_imagem.checked)};
+   if(f.imagem.files[0])d.imagem=await enviar(f.imagem.files[0]);
+   await api(id?'/api/admin/categorias/'+id:'/api/admin/categorias',J(id?'PUT':'POST',d));await carregar();aviso('Categoria salva.',1)}catch(x){aviso(x.message);btn.disabled=false;btn.textContent='Salvar'}}}
+async function principal(i){try{await api(`/api/admin/imagens/${i}/principal`,{method:'PUT'});await carregar();aviso('Foto principal atualizada.',1)}catch(x){aviso(x.message)}}
+async function delP(id){if(!confirm('Excluir este produto e suas fotos?'))return;try{await api('/api/admin/produtos/'+id,{method:'DELETE'});await carregar();aviso('Produto excluído.',1)}catch(x){aviso(x.message)}}
+async function delC(id){if(!confirm('Excluir esta categoria?'))return;try{await api('/api/admin/categorias/'+id,{method:'DELETE'});await carregar();aviso('Categoria excluída.',1)}catch(x){aviso(x.message)}}
+$('#t-p').onclick=()=>{aba='p';lista()};$('#t-c').onclick=()=>{aba='c';lista()};
+$('#sair').onclick=async()=>{await api('/api/admin/logout',{method:'POST'});mostrar(false)};
+$('#entrar').onclick=async()=>{try{await api('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha:$('#senha').value})});$('#senha').value='';mostrar(true);carregar()}catch(x){$('#lerr').textContent=x.message}};
+$('#senha').onkeydown=e=>{if(e.key==='Enter')$('#entrar').click()};
+fetch('/api/admin/sessao').then(r=>r.json()).then(s=>{mostrar(s.logado);if(s.logado)carregar()});
+</script></body></html>
