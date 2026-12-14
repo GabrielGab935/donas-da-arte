@@ -1,6 +1,13 @@
-const { neon } = require('@neondatabase/serverless');
-const sql = neon(process.env.DATABASE_URL || process.env.POSTGRES_URL || 'postgres://x:x@localhost/x');
-const q = (texto, params = []) => sql.query(texto, params); // devolve array de linhas
+const { Pool } = require('pg');
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || 'postgres://x:x@localhost/x',
+  ssl: { rejectUnauthorized: false },
+  max: 1,
+  idleTimeoutMillis: 10000,
+});
+const q = async (texto, params = []) => (await pool.query(texto, params)).rows;
+
 
 let pronto;
 // Cria as tabelas na primeira requisição (e insere dados de exemplo se estiver vazio)
